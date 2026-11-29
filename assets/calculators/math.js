@@ -33,27 +33,32 @@
   }
 
   function bakery(inputs) {
+    const yieldCount = fixed(inputs.yield, 0, 'yield', 'Saleable pieces');
+    if (!yieldCount) throw new InputError('yield', 'Enter at least one saleable piece.');
+    const recipeYield = String(inputs.recipeYield ?? '').trim();
+    const baseline = recipeYield ? fixed(recipeYield, 0, 'recipeYield', 'Recipe yield') : yieldCount;
+    if (!baseline) throw new InputError('recipeYield', 'Enter at least one piece for the recipe yield.');
     const rows = inputs.ingredients.map((row, index) => {
       const field = (key) => 'ingredient-' + index + '-' + key;
       const packPrice = fixed(row.price, 2, field('price'), 'Pack price');
       const packSize = fixed(row.size, 3, field('size'), 'Pack size');
       const used = fixed(row.used, 3, field('used'), 'Amount used');
       if (!packSize) throw new InputError(field('size'), 'Pack size must be greater than zero.');
-      return round(packPrice * used, packSize);
+      return round(packPrice * used * yieldCount, packSize * baseline);
     });
     const minutes = fixed(inputs.minutes, 2, 'minutes', 'Hands-on minutes');
     const rate = fixed(inputs.rate, 2, 'rate', 'Hourly labor rate');
     const packaging = fixed(inputs.packaging, 2, 'packaging', 'Packaging per piece');
-    const yieldCount = fixed(inputs.yield, 0, 'yield', 'Saleable pieces');
-    if (!yieldCount) throw new InputError('yield', 'Enter at least one saleable piece.');
+    const overhead = fixed(inputs.overhead, 2, 'overhead', 'Recipe overhead', true);
     const margin = fixed(inputs.margin, 2, 'margin', 'Target margin');
     if (margin >= 10000n) throw new InputError('margin', 'Target margin must be below 100%.');
     const ingredients = rows.reduce((sum, amount) => sum + amount, 0n);
-    const labor = round(minutes * rate, 6000n);
+    const labor = round(minutes * rate * yieldCount, 6000n * baseline);
     const packagingTotal = packaging * yieldCount;
-    const batch = ingredients + labor + packagingTotal;
+    const overheadTotal = round(overhead * yieldCount, baseline);
+    const batch = ingredients + labor + packagingTotal + overheadTotal;
     const price = ceiling(batch * 10000n, yieldCount * (10000n - margin));
-    return { rows, ingredients, labor, packagingTotal, batch, perPiece: round(batch, yieldCount), price };
+    return { rows, ingredients, labor, packagingTotal, overheadTotal, batch, perPiece: round(batch, yieldCount), price };
   }
 
   function money(cents, currency) {

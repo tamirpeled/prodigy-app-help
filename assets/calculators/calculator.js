@@ -66,12 +66,18 @@
         field('formula').textContent = `${entries.hours} hours × ${enteredMoney(entries.rate)} + ${format(result.materials)} = ${format(result.subtotal)} before tax. At ${entries.tax || '0'}%, tax adds ${format(result.tax)}.`;
       } else {
         field('formula').textContent = `${format(result.batch)} ÷ ${entries.yield} pieces ÷ (1 − ${entries.margin}%) gives an asking price of ${format(result.price)}, rounded up to a whole cent.`;
+        const originalYield = entries.recipeYield?.trim();
+        const scale = originalYield && Number(originalYield) !== Number(entries.yield)
+          ? ' × ' + entries.yield + ' ÷ ' + originalYield : '';
         const details = entries.ingredients.map((row,index) => [
-          `${row.name.trim() || 'Ingredient '+(index+1)} · ${enteredMoney(row.price)} × ${row.used} ÷ ${row.size} ${row.unit}`,
+          `${row.name.trim() || 'Ingredient '+(index+1)} · ${enteredMoney(row.price)} × ${row.used} ÷ ${row.size} ${row.unit}${scale}`,
           result.rows[index]
         ]);
-        details.push([`${entries.minutes} min ÷ 60 × ${enteredMoney(entries.rate)} per hour`, result.labor]);
+        details.push([`${entries.minutes} min ÷ 60 × ${enteredMoney(entries.rate)} per hour${scale}`, result.labor]);
         details.push([`${entries.yield} pieces × ${enteredMoney(entries.packaging)} packaging`, result.packagingTotal]);
+        if (entries.overhead?.trim()) {
+          details.push(['Recipe overhead · ' + enteredMoney(entries.overhead) + scale, result.overheadTotal]);
+        }
         const lines = details.map(([description,value]) => {
           const line = document.createElement('div');
           const label = document.createElement('dt');
