@@ -1,4 +1,5 @@
 .calc-page{--calc-ink:#194a3c;--calc-paper:#f2f7f0;--calc-accent:#c6f19d;--calc-line:#c8d1c4;--calc-light:#f5fbf2;--calc-hint:#476052}
+.calc-page.calc-bid{--calc-ink:#1c2348;--calc-paper:#f0f1fb;--calc-accent:#d2d7ff;--calc-line:#c9cce1;--calc-light:#f8f8ff;--calc-hint:#424765}
 .calc-page.calc-bake{--calc-ink:#633c2e;--calc-paper:#fbf4eb;--calc-accent:#ffd5a9;--calc-line:#d9c8ba;--calc-light:#fff8ef;--calc-hint:#6e5143}
 .calc-main{padding-block:clamp(24px,5vw,70px) 44px}
 .calc-intro{max-width:52rem;margin-bottom:clamp(24px,4vw,48px)}
@@ -44,6 +45,12 @@
 .calc-result dt{min-width:0;overflow-wrap:anywhere}.calc-formula{margin-top:16px;border-top:1px solid #ffffff66;padding-top:14px}
 .calc-formula h3{font:inherit;font-size:14px;font-weight:700;color:var(--calc-accent);margin-bottom:4px}
 .calc-formula p,.ingredient-costs>div{font-size:13px;line-height:1.5}.ingredient-costs{margin-top:10px}.ingredient-costs>div{padding:4px 0}
+.calc-copy{display:grid;justify-items:start;gap:8px;margin-top:13px}
+.calc-copy[hidden],.calc-copy textarea[hidden],.copy-feedback:empty{display:none}
+.calc-copy button{border-color:var(--calc-accent);background:var(--calc-accent);color:var(--calc-ink)}
+.calc-copy button:focus-visible,.calc-copy textarea:focus-visible{outline:2px solid var(--calc-light);outline-offset:3px}
+.copy-feedback{font-size:13px;line-height:1.45;color:var(--calc-light)}
+.calc-copy textarea{box-sizing:border-box;width:100%;min-width:0;padding:9px;border:1px solid var(--calc-line);border-radius:8px;background:var(--calc-light);color:var(--calc-ink);font:inherit;font-size:16px;resize:vertical}
 .calc-error{padding:12px;background:#fff2de;color:#723a16;border-radius:8px;font-weight:600;font-size:14px}
 .edit-inputs{display:none;color:var(--calc-light)}.calc-ingredient{padding:12px;margin:0 0 12px;min-width:0;border:1px solid var(--calc-line);border-radius:10px;background:var(--calc-paper)}
 .calc-ingredient legend{font-weight:700;font-size:13px;color:var(--calc-ink);padding:0 5px}

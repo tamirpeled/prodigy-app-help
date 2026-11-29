@@ -4,6 +4,10 @@
   const isBid = document.body.dataset.kind === 'bid';
   const field = id => document.getElementById(id);
   const ingredients = field('ingredients');
+  const copyButton = field('copy-breakdown');
+  const copyFeedback = field('copy-feedback');
+  const manualCopy = field('copy-manual');
+  let displayedVersion = 0;
   const originalIngredients = ingredients ? ingredients.cloneNode(true) : null;
   const initialFields = Array.from(document.querySelectorAll('.calc-fields input'), input => [input.id,input.value]);
   const ingredientRows = () => [...document.querySelectorAll('[data-ingredient]')];
@@ -29,6 +33,12 @@
   }
 
   function display() {
+    displayedVersion++;
+    if (copyButton) {
+      copyFeedback.textContent = '';
+      manualCopy.hidden = true;
+      manualCopy.value = '';
+    }
     const currency = selectedCurrency();
     const format = value => money(value,currency);
     const enteredMoney = value => format(BigInt(Math.round(Number(value)*100)));
@@ -72,16 +82,45 @@
         field('ingredient-costs').replaceChildren(...lines);
       }
       problem.hidden = true; problem.textContent = ''; breakdown.hidden = false;
+      if (copyButton) copyButton.disabled = false;
     } catch (exception) {
       if (!(exception instanceof InputError)) throw exception;
       document.querySelectorAll('[data-result]').forEach(node => { node.textContent = '—'; });
       breakdown.hidden = true;
+      if (copyButton) copyButton.disabled = true;
       problem.hidden = false; problem.textContent = exception.message;
       const invalid = field(exception.field);
       invalid.setAttribute('aria-invalid','true');
       invalid.setAttribute('aria-describedby', 'calc-error');
     }
   }
+
+  copyButton?.addEventListener('click', async () => {
+    if (copyButton.disabled) return;
+    const version = displayedVersion;
+    const rowText = [...document.querySelectorAll('.calc-rows > div, #ingredient-costs > div')].map(row =>
+      row.querySelector('dt').textContent + ' — ' + row.querySelector('dd').textContent);
+    const summary = [
+      document.querySelector('.result-product').textContent + ' · ' + selectedCurrency(),
+      field('result-heading').textContent + ' — ' + document.querySelector('.calc-total output').textContent,
+      ...rowText, '', field('formula').textContent,
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(summary);
+      if (version === displayedVersion) {
+        manualCopy.hidden = true;
+        copyFeedback.textContent = 'Breakdown copied.';
+      }
+    } catch {
+      if (version !== displayedVersion) return;
+      copyFeedback.textContent = 'Copy the breakdown below.';
+      manualCopy.value = summary;
+      manualCopy.hidden = false;
+      manualCopy.focus();
+      manualCopy.select();
+    }
+  });
+  if (copyButton) field('calc-copy').hidden = false;
 
   const inputs = field('inputs');
   inputs.addEventListener('input',display);
