@@ -59,6 +59,12 @@
 .remove-ingredient{font-size:12px}.calc-page button:disabled{cursor:default;opacity:.45}
 .secondary-button,.invite-button{font:inherit;font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:44px;border:1px solid var(--calc-line);border-radius:8px;text-decoration:none;padding:9px 13px;background:var(--calc-paper);color:var(--calc-ink)}
 .calc-subtitle{font-size:26px;color:var(--calc-ink);margin:24px 0 15px}
+.estimate-line-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.estimate-line-name{grid-column:1/-1}
+.estimate-line-remove{min-height:44px;align-self:end;justify-self:start;padding:6px 3px;border:0;background:transparent;color:var(--calc-ink);font:inherit;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.estimate-line-breakdown{margin-top:9px}
+.estimate-line-breakdown summary{cursor:pointer;color:var(--calc-accent);padding:11px 0;font-size:14px;font-weight:700}
+.estimate-line-breakdown summary:focus-visible{outline:2px solid var(--calc-light);outline-offset:3px}
 .calc-invite{border-top:1px solid var(--calc-line);margin-top:clamp(30px,5vw,70px);padding:30px 0 7px;display:flex;align-items:center;justify-content:space-between;gap:24px}
 .calc-invite>div:first-child{max-width:36rem}.calc-invite>div:last-child{display:flex;align-items:center;flex-direction:column;gap:9px;flex-shrink:0}
 .invite-button{color:#fff;background:var(--calc-ink);border-color:var(--calc-ink)}

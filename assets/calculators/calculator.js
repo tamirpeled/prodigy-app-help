@@ -4,6 +4,11 @@
   const isBid = document.body.dataset.kind === 'bid';
   const field = id => document.getElementById(id);
   const ingredients = field('ingredients');
+  const estimateLines = field('estimate-lines');
+  const addEstimateLine = field('add-estimate-line');
+  const estimateBreakdown = field('estimate-breakdown');
+  const maximumEstimateLines = 20;
+  const estimateLineRows = () => Array.from(estimateLines?.children ?? []);
   const copyButton = field('copy-breakdown');
   const copyFeedback = field('copy-feedback');
   const manualCopy = field('copy-manual');
@@ -32,6 +37,35 @@
     field('add-ingredient').disabled = rows.length >= 25;
   }
 
+  function renumberEstimateLines() {
+    const rows = estimateLineRows();
+    rows.forEach((row,index) => {
+      const number = index + 1;
+      row.querySelector('legend').textContent = 'Line ' + number;
+      row.querySelector('[data-estimate-remove]').setAttribute('aria-label', 'Remove line ' + number);
+      row.querySelectorAll('[data-value]').forEach((input,i) => {
+        input.id = 'estimate-line-' + index + '-' + ['quantity','rate'][i];
+        const label = input.closest('label');
+        label.htmlFor = input.id;
+        label.firstElementChild.id = input.id + '-label';
+        input.setAttribute('aria-labelledby', label.firstElementChild.id);
+      });
+    });
+    addEstimateLine.disabled = rows.length >= maximumEstimateLines;
+  }
+
+  function showCosts(target, entries, format) {
+    target.replaceChildren(...entries.map(([description,value]) => {
+      const line = document.createElement('div');
+      const label = document.createElement('dt');
+      const amount = document.createElement('dd');
+      label.textContent = description;
+      amount.textContent = format(value);
+      line.append(label,amount);
+      return line;
+    }));
+  }
+
   function display() {
     displayedVersion++;
     if (copyButton) {
@@ -50,6 +84,15 @@
     const breakdown = document.querySelector('.calc-formula');
     const entries = Object.fromEntries(Array.from(document.querySelectorAll('.calc-fields input'),
       input => [input.id,input.value]));
+    entries.extraLines = estimateLineRows().map(row => {
+      const [quantity,rate] = Array.from(row.querySelectorAll('[data-value]'), control => control.value);
+      return {
+        name:row.querySelector('[data-estimate-name]').value.trim(),
+        kind:row.querySelector('[data-estimate-type]').value,
+        quantity,
+        rate,
+      };
+    });
     const rows = ingredientRows();
     entries.ingredients = rows.map(row => {
       const [price,size,used] = Array.from(row.querySelectorAll('[data-value]'),node => node.value);
@@ -63,7 +106,19 @@
         node.textContent = format(result[node.dataset.result]);
       });
       if (isBid) {
-        field('formula').textContent = `${entries.hours} hours × ${enteredMoney(entries.rate)} + ${format(result.materials)} = ${format(result.subtotal)} before tax. At ${entries.tax || '0'}%, tax adds ${format(result.tax)}.`;
+        const tax = 'At ' + (entries.tax || '0') + '%, tax adds ' + format(result.tax) + '.';
+        field('formula').textContent = entries.extraLines.length
+          ? `${format(result.labor)} labor + ${format(result.materials)} materials = ${format(result.subtotal)} before tax. ${tax}`
+          : `${entries.hours} hours × ${enteredMoney(entries.rate)} + ${format(result.materials)} = ${format(result.subtotal)} before tax. ${tax}`;
+        if (estimateBreakdown) {
+          estimateBreakdown.hidden = !entries.extraLines.length;
+          if (estimateBreakdown.hidden) estimateBreakdown.open = false;
+          const details = entries.extraLines.map((item,index) => [
+            `${item.name || 'Line '+(index+1)} · ${item.kind === 'materials' ? 'Materials' : 'Labor'} · ${item.quantity} × ${enteredMoney(item.rate)}`,
+            result.lineTotals[index],
+          ]);
+          showCosts(field('estimate-line-costs'),details,format);
+        }
       } else {
         field('formula').textContent = `${format(result.batch)} ÷ ${entries.yield} pieces ÷ (1 − ${entries.margin}%) gives an asking price of ${format(result.price)}, rounded up to a whole cent.`;
         const originalYield = entries.recipeYield?.trim();
@@ -78,14 +133,7 @@
         if (entries.overhead?.trim()) {
           details.push(['Recipe overhead · ' + enteredMoney(entries.overhead) + scale, result.overheadTotal]);
         }
-        const lines = details.map(([description,value]) => {
-          const line = document.createElement('div');
-          const label = document.createElement('dt');
-          const amount = document.createElement('dd');
-          label.textContent = description; amount.textContent = format(value);
-          line.append(label,amount); return line;
-        });
-        field('ingredient-costs').replaceChildren(...lines);
+        showCosts(field('ingredient-costs'),details,format);
       }
       problem.hidden = true; problem.textContent = ''; breakdown.hidden = false;
       if (copyButton) copyButton.disabled = false;
@@ -104,7 +152,7 @@
   copyButton?.addEventListener('click', async () => {
     if (copyButton.disabled) return;
     const version = displayedVersion;
-    const rowText = [...document.querySelectorAll('.calc-rows > div, #ingredient-costs > div')].map(row =>
+    const rowText = [...document.querySelectorAll('.calc-rows > div, #ingredient-costs > div, #estimate-line-costs > div')].map(row =>
       row.querySelector('dt').textContent + ' — ' + row.querySelector('dd').textContent);
     const summary = [
       document.querySelector('.result-product').textContent + ' · ' + selectedCurrency(),
@@ -146,11 +194,35 @@
       row.remove(); renumber(); display(); next.querySelector('[data-name]').focus();
     });
   }
+  if (estimateLines) {
+    field('estimate-extras').hidden = false;
+    addEstimateLine.addEventListener('click',() => {
+      if (estimateLineRows().length >= maximumEstimateLines) return;
+      estimateLines.append(field('estimate-line-template').content.cloneNode(true));
+      renumberEstimateLines();
+      display();
+      estimateLines.lastElementChild.querySelector('[data-estimate-name]').focus();
+    });
+    estimateLines.addEventListener('click',event => {
+      const remove = event.target.closest('[data-estimate-remove]');
+      if (!remove) return;
+      const row = remove.closest('[data-estimate-line]');
+      const next = row.nextElementSibling || row.previousElementSibling;
+      row.remove();
+      renumberEstimateLines();
+      display();
+      (next?.querySelector('[data-estimate-name]') ?? addEstimateLine).focus();
+    });
+  }
   field('reset-example').addEventListener('click',() => {
     initialFields.forEach(([id,value]) => { field(id).value = value; });
     if (originalIngredients) {
       ingredients.replaceChildren(...Array.from(originalIngredients.children, row => row.cloneNode(true)));
       renumber();
+    }
+    if (estimateLines) {
+      estimateLines.replaceChildren();
+      renumberEstimateLines();
     }
     display();
   });

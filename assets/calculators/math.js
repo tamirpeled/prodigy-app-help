@@ -23,13 +23,22 @@
   function estimate(inputs) {
     const hours = fixed(inputs.hours, 3, 'hours', 'Labor hours');
     const rate = fixed(inputs.rate, 2, 'rate', 'Hourly rate');
-    const materials = fixed(inputs.materials, 2, 'materials', 'Materials');
+    let materials = fixed(inputs.materials, 2, 'materials', 'Materials');
     const taxRate = fixed(inputs.tax, 3, 'tax', 'Tax rate', true);
     if (taxRate > 100000n) throw new InputError('tax', 'Tax rate must be between 0% and 100%.');
-    const labor = round(hours * rate, 1000n);
+    let labor = round(hours * rate, 1000n);
+    const lineTotals = (inputs.extraLines ?? []).map((item, index) => {
+      const field = 'estimate-line-' + index;
+      const quantity = fixed(item.quantity, 3, field + '-quantity', 'Quantity for line ' + (index + 1));
+      const unitPrice = fixed(item.rate, 2, field + '-rate', 'Unit price for line ' + (index + 1));
+      const total = round(quantity * unitPrice, 1000n);
+      if (item.kind === 'materials') materials += total;
+      else labor += total;
+      return total;
+    });
     const subtotal = labor + materials;
     const tax = round(subtotal * taxRate, 100000n);
-    return { labor, materials, subtotal, tax, total: subtotal + tax };
+    return { labor, materials, subtotal, tax, total: subtotal + tax, lineTotals };
   }
 
   function bakery(inputs) {
