@@ -22,6 +22,13 @@
   const initialFields = Array.from(document.querySelectorAll('.calc-fields input'), input => [input.id,input.value]);
   const ingredientRows = () => [...document.querySelectorAll('[data-ingredient]')];
   const selectedCurrency = () => document.querySelector('input[name="currency"]:checked').value;
+  const decimalSeparator = new Intl.NumberFormat(navigator.language).formatToParts(1.1)
+    .find(part => part.type === 'decimal')?.value;
+  const numericValue = input => {
+    const value = input.value;
+    return decimalSeparator === ',' && input.inputMode === 'decimal' &&
+      /^\s*(?:\d+,\d*|,\d+)\s*$/.test(value) ? value.replace(',','.') : value;
+  };
 
   function renumber() {
     const rows = ingredientRows();
@@ -88,9 +95,9 @@
     const problem = field('calc-error');
     const breakdown = document.querySelector('.calc-formula');
     const entries = Object.fromEntries(Array.from(document.querySelectorAll('.calc-fields input'),
-      input => [input.id,input.value]));
+      input => [input.id,numericValue(input)]));
     entries.extraLines = estimateLineRows().map(row => {
-      const [quantity,rate] = Array.from(row.querySelectorAll('[data-value]'), control => control.value);
+      const [quantity,rate] = Array.from(row.querySelectorAll('[data-value]'), numericValue);
       return {
         name:row.querySelector('[data-estimate-name]').value.trim(),
         kind:row.querySelector('[data-estimate-type]').value,
@@ -100,7 +107,7 @@
     });
     const rows = ingredientRows();
     entries.ingredients = rows.map(row => {
-      const [price,size,used] = Array.from(row.querySelectorAll('[data-value]'),node => node.value);
+      const [price,size,used] = Array.from(row.querySelectorAll('[data-value]'),numericValue);
       const unit = row.querySelector('[data-unit]').value;
       row.querySelectorAll('[data-unit-copy]').forEach(span => { span.textContent = unit; });
       return {name:row.querySelector('[data-name]').value,price,size,used,unit};
