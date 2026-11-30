@@ -8,6 +8,11 @@
   const addEstimateLine = field('add-estimate-line');
   const estimateBreakdown = field('estimate-breakdown');
   const maximumEstimateLines = 20;
+  const estimateTrade = field('estimate-trade');
+  const useEstimateTemplate = field('use-estimate-template');
+  const templateStatus = field('estimate-template-status');
+  const exampleNote = field('calc-example-note');
+  const initialExampleNote = exampleNote?.textContent;
   const estimateLineRows = () => Array.from(estimateLines?.children ?? []);
   const copyButton = field('copy-breakdown');
   const copyFeedback = field('copy-feedback');
@@ -144,8 +149,12 @@
       if (copyButton) copyButton.disabled = true;
       problem.hidden = false; problem.textContent = exception.message;
       const invalid = field(exception.field);
-      invalid.setAttribute('aria-invalid','true');
-      invalid.setAttribute('aria-describedby', 'calc-error');
+      if (invalid?.id.endsWith('-rate') && invalid.closest('[data-template-line]') && !invalid.value.trim()) {
+        problem.textContent = 'Price each template line or remove lines you do not need.';
+      } else if (invalid) {
+        invalid.setAttribute('aria-invalid','true');
+        invalid.setAttribute('aria-describedby', 'calc-error');
+      }
     }
   }
 
@@ -195,13 +204,80 @@
     });
   }
   if (estimateLines) {
+    const linesHeading = field('estimate-lines-heading');
+    const linesNote = field('estimate-lines-note');
+    const originalHeading = linesHeading.textContent;
+    const originalNote = linesNote.textContent;
     field('estimate-extras').hidden = false;
+    field('estimate-starter').hidden = false;
+
+    function appendLine(item) {
+      const row = field('estimate-line-template').content.firstElementChild.cloneNode(true);
+      if (item) {
+        row.setAttribute('data-template-line','');
+        row.querySelector('[data-estimate-name]').value = item.name;
+        row.querySelector('[data-estimate-type]').value = item.kind;
+        row.querySelectorAll('[data-value]')[1].value = '';
+      }
+      estimateLines.append(row);
+      return row;
+    }
+
+    function applyEstimateTemplate(option, focus) {
+      const items = JSON.parse(option.dataset.items);
+      const rows = estimateLineRows();
+      const alreadyIncluded = new Set(rows.map(row => row.querySelector('[data-estimate-name]').value.trim().toLowerCase()));
+      const additions = items.filter(item => !alreadyIncluded.has(item.name.toLowerCase()));
+      if (additions.length === 0) {
+        templateStatus.textContent = 'These template lines are already in your estimate.';
+        return;
+      }
+      if (rows.length + additions.length > maximumEstimateLines) {
+        templateStatus.textContent = 'Remove a line before adding this template. The limit is 20 lines.';
+        return;
+      }
+      const untouchedExample = rows.length === 0 && initialFields.every(([id, value]) => field(id).value === value);
+      if (untouchedExample) {
+        initialFields.forEach(([id]) => { field(id).value = id === 'tax' ? '' : '0'; });
+        exampleNote.textContent = option.textContent + ' estimate. Fill in your quantities and unit prices.';
+        linesHeading.textContent = 'Line items';
+        linesNote.textContent = 'Price each line. Remove any work or materials you do not need.';
+      }
+      const created = additions.map(appendLine);
+      renumberEstimateLines();
+      templateStatus.textContent = option.textContent + ' template added.';
+      display();
+      if (focus) created[0].querySelectorAll('[data-value]')[1].focus();
+    }
+
+    estimateTrade.addEventListener('change',() => {
+      useEstimateTemplate.disabled = !estimateTrade.value;
+      templateStatus.textContent = '';
+    });
+    useEstimateTemplate.addEventListener('click',() => {
+      if (estimateTrade.value) applyEstimateTemplate(estimateTrade.selectedOptions[0],true);
+    });
+    const requestedTrade = new URLSearchParams(window.location.search).get('trade');
+    const requestedOption = Array.from(estimateTrade.options).find(option => option.value && option.value === requestedTrade);
+    if (requestedOption) {
+      estimateTrade.value = requestedOption.value;
+      useEstimateTemplate.disabled = false;
+      applyEstimateTemplate(requestedOption,false);
+    }
+    field('reset-example').addEventListener('click',() => {
+      estimateTrade.value = '';
+      useEstimateTemplate.disabled = true;
+      templateStatus.textContent = '';
+      linesHeading.textContent = originalHeading;
+      linesNote.textContent = originalNote;
+      exampleNote.textContent = initialExampleNote;
+    });
     addEstimateLine.addEventListener('click',() => {
       if (estimateLineRows().length >= maximumEstimateLines) return;
-      estimateLines.append(field('estimate-line-template').content.cloneNode(true));
+      const row = appendLine();
       renumberEstimateLines();
       display();
-      estimateLines.lastElementChild.querySelector('[data-estimate-name]').focus();
+      row.querySelector('[data-estimate-name]').focus();
     });
     estimateLines.addEventListener('click',event => {
       const remove = event.target.closest('[data-estimate-remove]');
