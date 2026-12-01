@@ -40,6 +40,8 @@
 .calc-total{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin-bottom:18px}
 .calc-total output{font:400 clamp(40px,5.5vw,70px)/1.12 var(--serif);max-width:100%;overflow-wrap:anywhere;letter-spacing:-.04em;color:var(--calc-accent)}
 .calc-total>span{font-size:13px;font-weight:700}.calc-rows,.ingredient-costs{margin:0}
+.calc-test-shortcut{display:inline-flex;align-items:center;min-height:44px;max-width:100%;font-size:14px;font-weight:600;color:var(--calc-light);text-underline-offset:3px}
+.calc-test-shortcut:focus-visible{outline:2px solid var(--calc-light);outline-offset:3px}
 .calc-rows>div,.ingredient-costs>div{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:7px 0;border-top:1px solid #ffffff39;font-size:15px}
 .calc-result dd{margin:0;text-align:right;overflow-wrap:anywhere;min-width:0;font-variant-numeric:tabular-nums}
 .calc-result dt{min-width:0;overflow-wrap:anywhere}.calc-formula{margin-top:16px;border-top:1px solid #ffffff66;padding-top:14px}
@@ -70,6 +72,7 @@
 .estimate-line-breakdown summary{cursor:pointer;color:var(--calc-accent);padding:11px 0;font-size:14px;font-weight:700}
 .estimate-line-breakdown summary:focus-visible{outline:2px solid var(--calc-light);outline-offset:3px}
 .calc-invite{border-top:1px solid var(--calc-line);margin-top:clamp(30px,5vw,70px);padding:30px 0 7px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.calc-invite #android-test{scroll-margin-top:16px}
 .calc-invite>div:first-child{max-width:36rem}.calc-invite>div:last-child{display:flex;align-items:center;flex-direction:column;gap:9px;flex-shrink:0}
 .invite-button{color:#fff;background:var(--calc-ink);border-color:var(--calc-ink)}
 @media(max-width:820px){.calc-layout{grid-template-columns:minmax(0,1fr)}.calc-result{position:static;grid-row:1}.edit-inputs{display:inline-flex;margin-top:12px;min-height:40px;align-items:center}.calc-total output{font-size:47px}.calc-invite{align-items:flex-start;flex-direction:column}.calc-invite>div:last-child{align-items:flex-start}}
