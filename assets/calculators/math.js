@@ -41,20 +41,39 @@
     return { labor, materials, subtotal, tax, total: subtotal + tax, lineTotals };
   }
 
+  function greatestCommonDivisor(a, b) {
+    while (b) [a, b] = [b, a % b];
+    return a;
+  }
+
+  function sumExactCosts(costs) {
+    let numerator = 0n, denominator = 1n;
+    for (const [amount, divisor] of costs) {
+      const common = greatestCommonDivisor(denominator, divisor);
+      numerator = numerator * (divisor / common) + amount * (denominator / common);
+      denominator *= divisor / common;
+      const reduced = greatestCommonDivisor(numerator, denominator);
+      numerator /= reduced;
+      denominator /= reduced;
+    }
+    return [numerator, denominator];
+  }
+
   function bakery(inputs) {
     const yieldCount = fixed(inputs.yield, 0, 'yield', 'Saleable pieces');
     if (!yieldCount) throw new InputError('yield', 'Enter at least one saleable piece.');
     const recipeYield = String(inputs.recipeYield ?? '').trim();
     const baseline = recipeYield ? fixed(recipeYield, 0, 'recipeYield', 'Recipe yield') : yieldCount;
     if (!baseline) throw new InputError('recipeYield', 'Enter at least one piece for the recipe yield.');
-    const rows = inputs.ingredients.map((row, index) => {
+    const ingredientCosts = inputs.ingredients.map((row, index) => {
       const field = (key) => 'ingredient-' + index + '-' + key;
       const packPrice = fixed(row.price, 2, field('price'), 'Pack price');
       const packSize = fixed(row.size, 3, field('size'), 'Pack size');
       const used = fixed(row.used, 3, field('used'), 'Amount used');
       if (!packSize) throw new InputError(field('size'), 'Pack size must be greater than zero.');
-      return round(packPrice * used * yieldCount, packSize * baseline);
+      return [packPrice * used * yieldCount, packSize * baseline];
     });
+    const rows = ingredientCosts.map(([amount, divisor]) => round(amount, divisor));
     const minutes = fixed(inputs.minutes, 2, 'minutes', 'Hands-on minutes');
     const rate = fixed(inputs.rate, 2, 'rate', 'Hourly labor rate');
     const packaging = fixed(inputs.packaging, 2, 'packaging', 'Packaging per piece');
@@ -62,12 +81,20 @@
     const margin = fixed(inputs.margin, 2, 'margin', 'Target margin');
     if (margin >= 10000n) throw new InputError('margin', 'Target margin must be below 100%.');
     const ingredients = rows.reduce((sum, amount) => sum + amount, 0n);
-    const labor = round(minutes * rate * yieldCount, 6000n * baseline);
+    const laborCost = [minutes * rate * yieldCount, 6000n * baseline];
+    const labor = round(...laborCost);
     const packagingTotal = packaging * yieldCount;
-    const overheadTotal = round(overhead * yieldCount, baseline);
+    const overheadCost = [overhead * yieldCount, baseline];
+    const overheadTotal = round(...overheadCost);
     const batch = ingredients + labor + packagingTotal + overheadTotal;
-    const price = ceiling(batch * 10000n, yieldCount * (10000n - margin));
-    return { rows, ingredients, labor, packagingTotal, overheadTotal, batch, perPiece: round(batch, yieldCount), price };
+    const priceDivisor = yieldCount * (10000n - margin);
+    const displayedPrice = ceiling(batch * 10000n, priceDivisor);
+    // Keep the rounded breakdown while protecting the margin against fractional-cent expenses.
+    const [amount, divisor] = sumExactCosts([...ingredientCosts, laborCost, [packagingTotal, 1n], overheadCost]);
+    const exactPrice = ceiling(amount * 10000n, divisor * priceDivisor);
+    const includesFractionalCosts = exactPrice > displayedPrice;
+    const price = includesFractionalCosts ? exactPrice : displayedPrice;
+    return { rows, ingredients, labor, packagingTotal, overheadTotal, batch, perPiece: round(batch, yieldCount), price, includesFractionalCosts };
   }
 
   function money(cents, currency) {

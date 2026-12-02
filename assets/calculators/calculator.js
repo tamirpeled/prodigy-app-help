@@ -132,7 +132,9 @@
           showCosts(field('estimate-line-costs'),details,format);
         }
       } else {
-        field('formula').textContent = `${format(result.batch)} ÷ ${entries.yield} pieces ÷ (1 − ${entries.margin}%) gives an asking price of ${format(result.price)}, rounded up to a whole cent.`;
+        field('formula').textContent = result.includesFractionalCosts
+          ? `The ${format(result.price)} asking price includes fractional cents in your costs and rounds up to protect your ${entries.margin}% target margin.`
+          : `${format(result.batch)} ÷ ${entries.yield} pieces ÷ (1 − ${entries.margin}%) gives an asking price of ${format(result.price)}, rounded up to a whole cent.`;
         const originalYield = entries.recipeYield?.trim();
         const scale = originalYield && Number(originalYield) !== Number(entries.yield)
           ? ' × ' + entries.yield + ' ÷ ' + originalYield : '';
