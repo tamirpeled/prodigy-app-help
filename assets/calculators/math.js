@@ -68,20 +68,20 @@
     const ingredientCosts = inputs.ingredients.map((row, index) => {
       const field = (key) => 'ingredient-' + index + '-' + key;
       const packPrice = fixed(row.price, 2, field('price'), 'Pack price');
-      const packSize = fixed(row.size, 3, field('size'), 'Pack size');
-      const used = fixed(row.used, 3, field('used'), 'Amount used');
+      const packSize = fixed(row.size, 6, field('size'), 'Pack size');
+      const used = fixed(row.used, 6, field('used'), 'Amount used');
       if (!packSize) throw new InputError(field('size'), 'Pack size must be greater than zero.');
       return [packPrice * used * yieldCount, packSize * baseline];
     });
     const rows = ingredientCosts.map(([amount, divisor]) => round(amount, divisor));
-    const minutes = fixed(inputs.minutes, 2, 'minutes', 'Hands-on minutes');
+    const minutes = fixed(inputs.minutes, 3, 'minutes', 'Hands-on minutes');
     const rate = fixed(inputs.rate, 2, 'rate', 'Hourly labor rate');
     const packaging = fixed(inputs.packaging, 2, 'packaging', 'Packaging per piece');
     const overhead = fixed(inputs.overhead, 2, 'overhead', 'Recipe overhead', true);
     const margin = fixed(inputs.margin, 2, 'margin', 'Target margin');
     if (margin >= 10000n) throw new InputError('margin', 'Target margin must be below 100%.');
     const ingredients = rows.reduce((sum, amount) => sum + amount, 0n);
-    const laborCost = [minutes * rate * yieldCount, 6000n * baseline];
+    const laborCost = [minutes * rate * yieldCount, 60000n * baseline];
     const labor = round(...laborCost);
     const packagingTotal = packaging * yieldCount;
     const overheadCost = [overhead * yieldCount, baseline];
