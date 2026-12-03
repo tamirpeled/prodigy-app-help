@@ -1,0 +1,10 @@
+#menu-comparison{margin:1rem 0;border-block:1px solid currentColor;padding:.25rem 0}
+#menu-comparison summary{cursor:pointer;padding:.8rem 0;font-weight:700;min-height:44px;box-sizing:border-box}
+#menu-comparison label{display:block;margin:.25rem 0 .35rem;font-weight:600}
+#menu-comparison input{display:block;background:#fff;color:#30231a;border:1px solid #866e61;border-radius:6px;padding:.6rem .75rem;font:inherit;width:100%;max-width:16rem;min-height:44px;box-sizing:border-box}
+#menu-comparison :focus-visible{outline:3px solid currentColor;outline-offset:3px}
+#menu-comparison input:focus-visible{outline-color:#e5a65f}
+#menu-comparison-result{margin:.6rem 0;line-height:1.5;overflow-wrap:anywhere}
+#menu-comparison-result:empty{display:none}
+
+#menu-comparison #menu-comparison-result{color:#fff}
