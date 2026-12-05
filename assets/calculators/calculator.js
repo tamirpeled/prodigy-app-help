@@ -2,6 +2,7 @@
   'use strict';
   const {estimate, bakery, money, InputError} = globalThis.ProCalculators;
   const isBid = document.body.dataset.kind === 'bid';
+  const routeParams = new URLSearchParams(window.location.search);
   const field = id => document.getElementById(id);
   const ingredients = field('ingredients');
   const estimateLines = field('estimate-lines');
@@ -12,7 +13,21 @@
   const useEstimateTemplate = field('use-estimate-template');
   const templateStatus = field('estimate-template-status');
   const exampleNote = field('calc-example-note');
+  const presets = routeParams.getAll('preset');
+  const bakePreset = field('bake-preset');
+  if (bakePreset && presets.length === 1 && presets[0] === bakePreset.dataset.preset) {
+    ingredients.replaceChildren(bakePreset.content.cloneNode(true));
+    const values = JSON.parse(bakePreset.dataset.fields);
+    for (const [id, value] of Object.entries(values)) field(id).value = value;
+    exampleNote.textContent = bakePreset.dataset.note;
+  }
   const initialExampleNote = exampleNote?.textContent;
+  const sources = routeParams.getAll('source');
+  if (sources.length === 1) {
+    document.querySelectorAll('[data-invite-source]').forEach(link => {
+      if (link.dataset.inviteSource === sources[0]) link.href = link.dataset.sourceHref;
+    });
+  }
   const estimateLineRows = () => Array.from(estimateLines?.children ?? []);
   const copyButton = field('copy-breakdown');
   const copyFeedback = field('copy-feedback');
@@ -266,7 +281,7 @@
     useEstimateTemplate.addEventListener('click',() => {
       if (estimateTrade.value) applyEstimateTemplate(estimateTrade.selectedOptions[0],true);
     });
-    const requestedTrade = new URLSearchParams(window.location.search).get('trade');
+    const requestedTrade = routeParams.get('trade');
     const requestedOption = Array.from(estimateTrade.options).find(option => option.value && option.value === requestedTrade);
     if (requestedOption) {
       estimateTrade.value = requestedOption.value;
