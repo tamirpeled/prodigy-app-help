@@ -27,6 +27,8 @@
     document.querySelectorAll('[data-invite-source]').forEach(link => {
       if (link.dataset.inviteSource === sources[0]) link.href = link.dataset.sourceHref;
     });
+    const copySource = document.querySelector('[data-invite-copy-source]');
+    if (copySource?.dataset.inviteCopySource === sources[0]) copySource.textContent = copySource.dataset.sourceMessage;
   }
   const estimateLineRows = () => Array.from(estimateLines?.children ?? []);
   const copyButton = field('copy-breakdown');
