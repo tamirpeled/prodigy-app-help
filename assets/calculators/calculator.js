@@ -33,6 +33,7 @@
   const copyFeedback = field('copy-feedback');
   const manualCopy = field('copy-manual');
   let displayedVersion = 0;
+  let resetEstimate;
   const originalIngredients = ingredients ? ingredients.cloneNode(true) : null;
   const initialFields = Array.from(document.querySelectorAll('.calc-fields input'), input => [input.id,input.value]);
   const ingredientRows = () => [...document.querySelectorAll('[data-ingredient]')];
@@ -232,19 +233,37 @@
     const linesNote = field('estimate-lines-note');
     const originalHeading = linesHeading.textContent;
     const originalNote = linesNote.textContent;
+    const estimatePreset = field('estimate-preset');
+    const trades = routeParams.getAll('trade');
+    const workedLines = estimatePreset && presets.length === 1 && presets[0] === estimatePreset.dataset.preset && trades.length === 0
+      ? JSON.parse(estimatePreset.dataset.lines) : null;
     field('estimate-extras').hidden = false;
     field('estimate-starter').hidden = false;
 
     function appendLine(item) {
       const row = field('estimate-line-template').content.firstElementChild.cloneNode(true);
       if (item) {
-        row.setAttribute('data-template-line','');
+        if (item.rate === undefined) row.setAttribute('data-template-line','');
         row.querySelector('[data-estimate-name]').value = item.name;
         row.querySelector('[data-estimate-type]').value = item.kind;
-        row.querySelectorAll('[data-value]')[1].value = '';
+        const [quantity,rate] = row.querySelectorAll('[data-value]');
+        quantity.value = item.quantity ?? '1';
+        rate.value = item.rate ?? '';
       }
       estimateLines.append(row);
       return row;
+    }
+
+    function prepareItemizedEstimate() {
+      initialFields.forEach(([id]) => { field(id).value = id === 'tax' ? '' : '0'; });
+      linesHeading.textContent = 'Line items';
+      linesNote.textContent = 'Price each line. Remove any work or materials you do not need.';
+    }
+
+    function restoreWorkedEstimate() {
+      prepareItemizedEstimate();
+      exampleNote.textContent = estimatePreset.dataset.note;
+      workedLines.forEach(appendLine);
     }
 
     function applyEstimateTemplate(option, focus) {
@@ -262,10 +281,8 @@
       }
       const untouchedExample = rows.length === 0 && initialFields.every(([id, value]) => field(id).value === value);
       if (untouchedExample) {
-        initialFields.forEach(([id]) => { field(id).value = id === 'tax' ? '' : '0'; });
+        prepareItemizedEstimate();
         exampleNote.textContent = option.textContent + ' estimate. Fill in your quantities and unit prices.';
-        linesHeading.textContent = 'Line items';
-        linesNote.textContent = 'Price each line. Remove any work or materials you do not need.';
       }
       const created = additions.map(appendLine);
       renumberEstimateLines();
@@ -281,21 +298,35 @@
     useEstimateTemplate.addEventListener('click',() => {
       if (estimateTrade.value) applyEstimateTemplate(estimateTrade.selectedOptions[0],true);
     });
-    const requestedTrade = routeParams.get('trade');
-    const requestedOption = Array.from(estimateTrade.options).find(option => option.value && option.value === requestedTrade);
-    if (requestedOption) {
-      estimateTrade.value = requestedOption.value;
-      useEstimateTemplate.disabled = false;
-      applyEstimateTemplate(requestedOption,false);
+    if (workedLines) {
+      field('result-heading').textContent = estimatePreset.dataset.title;
+      const editLink = field('result').querySelector('.edit-inputs');
+      editLink.href = '#estimate-lines-heading';
+      editLink.textContent = 'Edit line items ↓';
+      restoreWorkedEstimate();
+      renumberEstimateLines();
+    } else if (presets.length === 0 && trades.length === 1) {
+      const requestedOption = Array.from(estimateTrade.options).find(option => option.value && option.value === trades[0]);
+      if (requestedOption) {
+        estimateTrade.value = requestedOption.value;
+        useEstimateTemplate.disabled = false;
+        applyEstimateTemplate(requestedOption,false);
+      }
     }
-    field('reset-example').addEventListener('click',() => {
+    resetEstimate = () => {
       estimateTrade.value = '';
       useEstimateTemplate.disabled = true;
       templateStatus.textContent = '';
-      linesHeading.textContent = originalHeading;
-      linesNote.textContent = originalNote;
-      exampleNote.textContent = initialExampleNote;
-    });
+      estimateLines.replaceChildren();
+      if (workedLines) {
+        restoreWorkedEstimate();
+      } else {
+        linesHeading.textContent = originalHeading;
+        linesNote.textContent = originalNote;
+        exampleNote.textContent = initialExampleNote;
+      }
+      renumberEstimateLines();
+    };
     addEstimateLine.addEventListener('click',() => {
       if (estimateLineRows().length >= maximumEstimateLines) return;
       const row = appendLine();
@@ -320,10 +351,7 @@
       ingredients.replaceChildren(...Array.from(originalIngredients.children, row => row.cloneNode(true)));
       renumber();
     }
-    if (estimateLines) {
-      estimateLines.replaceChildren();
-      renumberEstimateLines();
-    }
+    resetEstimate?.();
     display();
   });
   display();
