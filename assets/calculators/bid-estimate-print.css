@@ -1,0 +1,19 @@
+#print-estimate{margin:8px 10px 0 0;border-color:var(--calc-accent);background:#fff;color:var(--calc-ink)}
+#print-estimate[hidden],.estimate-print{display:none}
+#print-estimate:focus-visible{outline:2px solid var(--calc-light);outline-offset:3px}
+@media print {
+  @page{margin:16mm}
+  .calc-bid[data-estimate-print-ready] > :not(.estimate-print){display:none}
+  .calc-bid[data-estimate-print-ready]{background:#fff;color:#182039}
+  .calc-bid[data-estimate-print-ready] .estimate-print{display:block;width:100%;font:11pt/1.45 system-ui,sans-serif}
+  .estimate-paper-header{margin-bottom:8mm;padding-bottom:5mm;border-bottom:2px solid #303873}
+  .estimate-paper-header p{margin:0;color:#465270}
+  .estimate-paper-header h2{font:700 30pt/1.12 Georgia,serif;max-width:none;margin:2mm 0 3mm}
+  .estimate-print section h2{font:700 14pt/1.25 system-ui,sans-serif;margin:8mm 0 3mm}
+  .estimate-print dl{margin:0}
+  .estimate-print dl > div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6mm;border-bottom:1px solid #d7dce7;padding:2.2mm 0;break-inside:avoid}
+  .estimate-print dt{min-width:0;overflow-wrap:anywhere}
+  .estimate-print dd{margin:0;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+  .estimate-paper-total{font-size:15pt;font-weight:700}
+  .estimate-paper-calculation{margin-top:5mm;color:#414b63}
+}
