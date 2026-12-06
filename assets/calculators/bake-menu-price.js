@@ -21,7 +21,7 @@
     currencyLabel.textContent = currency;
     const raw = current.value.trim();
     const normalized = decimal === ',' ? raw.replace(',', '.') : raw;
-    const amount = /^(\d{1,10})(?:\.(\d{0,2}))?$/.exec(normalized);
+    const amount = /^(?=\d|\.\d)(\d{0,10})(?:\.(\d{0,2}))?$/.exec(normalized);
     current.setAttribute('aria-invalid', String(Boolean(raw && !amount)));
     let message = '';
     if (raw && !amount) {
@@ -32,7 +32,7 @@
       if (target === null || cost === null || !/^\d+$/.test(quantity.value.trim())) {
         message = 'Complete the recipe inputs to compare these prices.';
       } else {
-        const menu = BigInt(amount[1]) * 100n + BigInt((amount[2] || '').padEnd(2, '0'));
+        const menu = BigInt(amount[1] || '0') * 100n + BigInt((amount[2] || '').padEnd(2, '0'));
         const pieces = BigInt(quantity.value.trim());
         const gap = target - menu;
         const money = value => globalThis.ProCalculators.money(value, currency) + ' ' + currency;
