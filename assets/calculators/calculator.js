@@ -14,8 +14,10 @@
   const templateStatus = field('estimate-template-status');
   const exampleNote = field('calc-example-note');
   const presets = routeParams.getAll('preset');
-  const bakePreset = field('bake-preset');
-  if (bakePreset && presets.length === 1 && presets[0] === bakePreset.dataset.preset) {
+  const bakePreset = ingredients && presets.length === 1
+    ? Array.from(document.querySelectorAll('[data-bake-preset], #bake-preset')).find(template=>template.dataset.preset===presets[0])
+    : null;
+  if (bakePreset) {
     ingredients.replaceChildren(bakePreset.content.cloneNode(true));
     const values = JSON.parse(bakePreset.dataset.fields);
     for (const [id, value] of Object.entries(values)) field(id).value = value;
