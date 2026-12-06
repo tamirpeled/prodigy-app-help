@@ -23,12 +23,22 @@
   }
   const initialExampleNote = exampleNote?.textContent;
   const sources = routeParams.getAll('source');
+  const invitation = document.querySelector('[data-invite-options]');
   if (sources.length === 1) {
-    document.querySelectorAll('[data-invite-source]').forEach(link => {
-      if (link.dataset.inviteSource === sources[0]) link.href = link.dataset.sourceHref;
-    });
-    const copySource = document.querySelector('[data-invite-copy-source]');
-    if (copySource?.dataset.inviteCopySource === sources[0]) copySource.textContent = copySource.dataset.sourceMessage;
+    if (invitation) {
+      const attributed = JSON.parse(invitation.dataset.inviteOptions).find(option=>option.source===sources[0]);
+      if (attributed) {
+        for (const link of invitation.querySelectorAll('[data-invite-kind]')) link.href = attributed[link.dataset.inviteKind];
+        invitation.querySelector('[data-invite-copy-message]').textContent = attributed.message;
+      }
+    } else {
+      // A returning visitor may still have the previous calculator HTML cached.
+      for (const link of document.querySelectorAll('[data-invite-source]')) {
+        if (link.dataset.inviteSource === sources[0]) link.href = link.dataset.sourceHref;
+      }
+      const copySource = document.querySelector('[data-invite-copy-source]');
+      if (copySource?.dataset.inviteCopySource === sources[0]) copySource.textContent = copySource.dataset.sourceMessage;
+    }
   }
   const estimateLineRows = () => Array.from(estimateLines?.children ?? []);
   const copyButton = field('copy-breakdown');
@@ -235,10 +245,11 @@
     const linesNote = field('estimate-lines-note');
     const originalHeading = linesHeading.textContent;
     const originalNote = linesNote.textContent;
-    const estimatePreset = field('estimate-preset');
     const trades = routeParams.getAll('trade');
-    const workedLines = estimatePreset && presets.length === 1 && presets[0] === estimatePreset.dataset.preset && trades.length === 0
-      ? JSON.parse(estimatePreset.dataset.lines) : null;
+    const estimatePreset = presets.length===1 && trades.length===0
+      ? Array.from(document.querySelectorAll('[data-estimate-preset], #estimate-preset')).find(template=>template.dataset.preset===presets[0])
+      : null;
+    const workedLines = estimatePreset ? JSON.parse(estimatePreset.dataset.lines) : null;
     field('estimate-extras').hidden = false;
     field('estimate-starter').hidden = false;
 
